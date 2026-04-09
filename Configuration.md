@@ -29,7 +29,7 @@ the file and pass it with `--configfile` rather than editing it directly.
 
 | Parameter | Default | Description |
 |---|---|---|
-| `busco_dataset_path` | `"$TOOLS/busco_datasets/mammalia_odb12/"` | Path to pre-downloaded OrthoDB dataset |
+| `busco_dataset_path` | `"path/to/busco_datasets/ortho_odb12/"` | Path to pre-downloaded OrthoDB dataset |
 | `busco_options` | `"--offline"` | Extra BUSCO flags; use `"--offline"` to run without internet |
 | `busco_mode` | `"genome"` | BUSCO mode |
 | `busco_blacklist` | `"input/BUSCO.blacklist"` | File with BUSCO IDs to exclude (optional) |
@@ -66,7 +66,7 @@ the file and pass it with `--configfile` rather than editing it directly.
 |---|---|---|
 | `iqtree_params` | `"-keep-ident -m TESTNEW -bb 1000"` | IQ-TREE flags for the concatenated alignment; add `-o 'OUTGROUP'` to set an outgroup |
 | `iqtree_per_fna_params` | `"-keep-ident -m TESTNEW -bb 1000"` | IQ-TREE flags for per-gene trees (used as input to ASTRAL) |
-| `nodes_filtrataion_by_support` | `70` | Minimum bootstrap support for collapsing nodes before ASTRAL |
+| `nodes_filtration_by_support` | `70` | Minimum bootstrap support for collapsing nodes before ASTRAL |
 | `astral_params` | `"--support 2"` | ASTRAL-IV flags; add `--root 'OUTGROUP'` to set an outgroup |
 | `raxml_params` | `"--model GTR+G --bs-trees 100"` | RAxML-NG flags |
 | `rapidnj_params` | `"-b 1000"` | RapidNJ flags |
@@ -74,7 +74,7 @@ the file and pass it with `--configfile` rather than editing it directly.
 | `phylip_neighbor_params` | `""` | `"N\n"` for UPGMA; `""` for NJ (default) |
 | `mrbayes_params` | `""` | Extra MrBayes flags |
 | `mrbayes_block` | `"resources/mrbayes.block"` | Path to MrBayes block configuration file |
-| `mrbayes_path` | `"$TOOLS/mrbayes/mrbayes"` | Path to MrBayes binary |
+| `mrbayes_path` | `"path/to/mrbayes-3.2.7/mrbayes"` | Path to MrBayes binary |
 
 ### Visualization
 
