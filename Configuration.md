@@ -11,7 +11,7 @@ the file and pass it with `--configfile` rather than editing it directly.
 |---|---|---|---|
 | `vcf2phylip` | `False` | `True` / `False` | Use multi-sample VCF instead of BUSCO-based pipeline |
 | `quastcore` | `True` | `True` / `False` | Compute assembly statistics |
-| `alignment` | `"mafft"` | `mafft`, `muscle`, `prank` | Multiple alignment tool |
+| `alignment` | `"mafft"` | `mafft`, `muscle`, `prank` | Multiple alignment tool. MUSCLE 3 runs on one core per alignment. |
 | `filtration` | `"clipkit"` | `clipkit`, `trimal`, `gblocks` | Alignment trimming tool |
 | `iqtree` | `True` | `True` / `False` | Run IQ-TREE |
 | `astral` | `True` | `True` / `False` | Run ASTRAL-IV (multispecies coalescent) |
@@ -25,6 +25,12 @@ the file and pass it with `--configfile` rather than editing it directly.
 
 ## Tool parameters
 
+Tool flags in `*_params` and `busco_options` are split into individual arguments.
+For values containing spaces, use a YAML file rather than a `--config` override
+so Snakemake preserves the inner quotes, e.g. `busco_options: "--offline --config '/data/run 1/settings.ini'"`.
+Shell expansion, pipes and redirections are not evaluated. PHYLIP's two interactive
+parameter strings are passed as menu input instead.
+
 ### BUSCO
 
 | Parameter | Default | Description |
@@ -32,7 +38,7 @@ the file and pass it with `--configfile` rather than editing it directly.
 | `busco_dataset_path` | `"path/to/busco_datasets/ortho_odb12/"` | Path to pre-downloaded OrthoDB dataset |
 | `busco_options` | `"--offline"` | Extra BUSCO flags; use `"--offline"` to run without internet |
 | `busco_mode` | `"genome"` | BUSCO mode |
-| `busco_blacklist` | `"input/BUSCO.blacklist"` | File with BUSCO IDs to exclude (optional) |
+| `busco_blacklist` | `"input/BUSCO.blacklist"` | One BUSCO ID per line. Blank lines and `#` comments are ignored. The default file may be absent; a custom path must be readable. Set `""` to disable filtering. |
 | `busco_histogram_colors` | `"#23b4e8,#008dbf,#fbbc04,#ea4335"` | Bar colors for S, D, F, M in the BUSCO histogram |
 
 ### Reconstruction (VCF SNPs and/or consensus FASTAs)
@@ -47,7 +53,8 @@ directories. See [[Usage#reconstructed-samples-against-a-reference-genome]].
 | `apply_vcf_iupac` | `False` | (VCF source only) Encode heterozygous SNPs as IUPAC ambiguity codes (equivalent to GATK `--use-iupac-sample`); if `False`, ALT allele is used for het/hom-alt calls |
 | `apply_vcf_random_het` | `False` | (VCF source only) Resolve each genotype by drawing one called allele at random, so heterozygous sites collapse to a single REF or ALT base. Mutually exclusive with `apply_vcf_iupac` |
 | `apply_vcf_seed` | `0` | Random seed used by `apply_vcf_random_het` so the draws are reproducible across reruns |
-| `reconstruct_refs_as_species` | `False` | Include each reference genome itself as a sample in the output phylogeny |
+| `reconstruct_refs_as_species` | `False` | Include each reference genome in the output phylogeny when samples are detected automatically. |
+| `species_list` | Not set | Explicit list of final BUSCO sample IDs, including any references to retain. Overrides `reconstruct_refs_as_species`. Not supported with `vcf2phylip: True`. |
 | `altref_gapaware_insertion` | `False` | Insert reconstructed sequences into alignments using gap positions of the corresponding reference instead of re-aligning; recommended when working with many reconstructed samples; see [[Advanced-Usage#gap-aware-insertion-of-reconstructed-sequences]] |
 
 ### Alignment
@@ -55,9 +62,9 @@ directories. See [[Usage#reconstructed-samples-against-a-reference-genome]].
 | Parameter | Default | Description |
 |---|---|---|
 | `mafft_params` | `"--reorder --auto"` | Flags passed to MAFFT |
-| `muscle_params` | `""` | Flags passed to MUSCLE |
+| `muscle_params` | `""` | Extra flags for MUSCLE 3, e.g. `-maxiters 2`. The old `muscle_threads` setting is ignored. |
 | `prank_params` | `"-codon"` | Flags passed to PRANK |
-| `prank_time` | `"100h"` | PRANK is killed 15 min before this limit; genes that time out are discarded |
+| `prank_time` | `"100h"` | Must exceed 15 min. PRANK receives a termination signal 15 min before this limit. Only GNU `timeout` status 124 skips a gene. See `results/logs/prank_timeouts.txt` for skipped genes. Other failures, including a forced kill or missing alignment, stop the job. |
 
 ### Filtration
 
@@ -119,7 +126,6 @@ need to set them manually on the command line.
 | `processing_threads` | `1` |
 | `busco_threads` | `8` |
 | `mafft_threads` | `1` |
-| `muscle_threads` | `1` |
 | `prank_threads` | `1` |
 | `clipkit_threads` | `1` |
 | `trimal_threads` | `1` |

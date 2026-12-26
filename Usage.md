@@ -33,6 +33,11 @@ Place genome assemblies into `input/genomes/`. The file prefix is used as the
 sample name in the output phylogeny. Supported extensions: `.fasta`, `.fna`,
 `.fa`, and their gzipped versions (`.fasta.gz`, `.fna.gz`, `.fa.gz`).
 
+Use ASCII letters, digits, underscores, dots and hyphens for sample and reference
+IDs. Start with a letter, digit or underscore. This applies to filename stems,
+`species_list` entries and sample IDs in the multi-sample VCF header. Directory
+names can contain spaces.
+
 ### Reconstructed samples against a reference genome
 
 If you have per-sample VCFs and/or already-reconstructed consensus genomes,
@@ -84,16 +89,26 @@ or both. Because the reference file name becomes `{ref_prefix}` in every
 sample name, name it deliberately (e.g. `species_1.fasta` rather than
 `reference.species_1.fasta`) for concise tree labels.
 
+Only the `.vcf.gz` suffix is removed. For example, `Sample.1.vcf.gz` and
+`Sample.2.vcf.gz` remain distinct. The sample name must match the VCF header.
+Each directory containing samples must have exactly one reference FASTA.
+Reference prefixes, assembly names and final reconstructed IDs must be unique
+across the run. A matching reference symlink from an earlier run is reused.
+
 BUSCO is run once on the reference genome in each subdirectory. The resulting
 `single_copy_busco_sequences/` and `metaeuk_output/` are then reused to produce
 per-sample ortholog sequences for both sources.
 
 ### Multi-sample VCF via vcf2phylip (optional)
 
-As an alternative to the BUSCO-based pipeline, a concatenated phylip alignment
-can be built directly from a multi-sample VCF using `vcf2phylip.py`, bypassing
-BUSCO and sequence alignment entirely. When `vcf2phylip: True` is set, only
-this route is executed.
+With `vcf2phylip: True`, the workflow builds a FASTA alignment directly from a
+multi-sample VCF, bypassing BUSCO and sequence alignment. The converter requires
+called genotypes in at least four samples per site, or in all samples if the VCF
+contains fewer than four. The default output is `results/concat_alignments/concat_alignment.fna`.
+
+This route uses every sample in the VCF header. Do not set `species_list` with
+`vcf2phylip: True`; the workflow rejects this combination. To analyze a subset,
+provide a VCF containing only the desired samples.
 
 Place exactly one multi-sample `.vcf.gz` file into `input/vcf2phylip/` and
 enable the option in the config:
@@ -155,7 +170,19 @@ Dry run to preview all steps:
 snakemake --configfile config/default.yaml --dry-run
 ```
 
-Remove `--dry-run` and add `--cores N` to start the actual run.
+To start a local run, set the number of cores and enable Conda:
+
+```bash
+snakemake --configfile config/default.yaml --cores 8 --use-conda
+```
+
+Snakemake creates the environment automatically. If you set `use_existing_envs: True`,
+create `buscoclade_main` in advance. If you already have an environment with MUSCLE 5,
+use the YAML below to create a fresh environment with MUSCLE 3 instead:
+
+```bash
+conda env create -f workflow/envs/buscoclade_main.yaml
+```
 
 ### Running on a cluster
  
@@ -164,10 +191,10 @@ instead of `--cores` to submit jobs to the scheduler:
  
 ```bash
 # Slurm
-snakemake --profile profiles/slurm/ --configfile config/default.yaml
+snakemake --profile profile/slurm/ --configfile config/default.yaml
  
 # PBS
-snakemake --profile profiles/pbs/ --configfile config/default.yaml
+snakemake --profile profile/pbs/ --configfile config/default.yaml
 ```
  
 Resource allocation (partition, threads, memory, runtime) is configured
